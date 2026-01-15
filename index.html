@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>F22 Hotspots Demo (model-viewer)</title>
+
+  <script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #070a12;
+      --panel: #0d1322cc;
+      --panel2: #0d1322f2;
+      --line: #1a2742;
+      --txt: #eaf0ff;
+      --muted: #9fb1d9;
+      --accent: #7cf6ff;
+      --accent2: #b58cff;
+      --warn: #ffd36b;
+      --ok: #7dffb2;
+      --danger: #ff6b6b;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 700px at 20% 20%, rgba(124, 246, 255, .10), transparent 60%),
+        radial-gradient(900px 600px at 80% 30%, rgba(181, 140, 255, .10), transparent 55%),
+        linear-gradient(180deg, #070a12, #050713 60%, #040510);
+      color: var(--txt);
+      font-family: var(--sans);
+      overflow: hidden;
+    }
+
+    .wrap {
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr;
+      gap: 14px;
+      padding: 14px;
+      box-sizing: border-box;
+    }
+
+    .viewerCard,
+    .sideCard {
+      background: var(--panel);
+      border: 1px solid rgba(26, 39, 66, .8);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(26, 39, 66, .8);
+      background: linear-gradient(180deg, rgba(13, 19, 34, .86), rgba(13, 19, 34, .55));
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124, 246, 255, .15), 0 0 18px rgba(124, 246, 255, .35);
+    }
+
+    .title {
+      font-weight: 700;
+      letter-spacing: .4px;
+      font-size: 14px;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(26, 39, 66, .9);
+      background: rgba(7, 10, 18, .55);
+      color: var(--muted);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .pill b {
+      color: var(--txt);
+      font-weight: 700;
+    }
+
+    button.btn {
+      appearance: none;
+      border: 1px solid rgba(26, 39, 66, .95);
+      background: rgba(7, 10, 18, .55);
+      color: var(--txt);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: transform .08s ease, border-color .15s ease, background .15s ease;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    button.btn:active {
+      transform: translateY(1px) scale(.99);
+    }
+
+    button.btn:hover {
+      border-color: rgba(124, 246, 255, .55);
+      background: rgba(7, 10, 18, .70);
+    }
+
+    button.btn.primary {
+      border-color: rgba(124, 246, 255, .55);
+    }
+
+    button.btn.warn {
+      border-color: rgba(255, 211, 107, .55);
+    }
+
+    button.btn.danger {
+      border-color: rgba(255, 107, 107, .55);
+    }
+
+    .viewer {
+      height: calc(100% - 54px);
+      position: relative;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      --poster-color: transparent;
+      outline: none;
+    }
+
+    .hotspot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(124, 246, 255, .85);
+      background: radial-gradient(circle at 30% 30%, rgba(124, 246, 255, .95), rgba(124, 246, 255, .15));
+      box-shadow: 0 0 0 2px rgba(124, 246, 255, .14), 0 0 14px rgba(124, 246, 255, .25);
+      cursor: pointer;
+      pointer-events: auto;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Center hotspot for groups - slightly larger */
+    .hotspot.center-marker {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(124, 246, 255, 1);
+      box-shadow: 0 0 0 3px rgba(124, 246, 255, .2), 0 0 20px rgba(124, 246, 255, .4);
+    }
+
+    .hotspot:focus {
+      outline: 2px solid rgba(181, 140, 255, .7);
+      outline-offset: 2px;
+    }
+
+    .hotspot::after {
+      content: attr(data-label);
+      position: absolute;
+      left: 16px;
+      top: -6px;
+      white-space: nowrap;
+      font-size: 12px;
+      color: var(--txt);
+      background: rgba(5, 7, 19, .70);
+      border: 1px solid rgba(26, 39, 66, .9);
+      padding: 6px 8px;
+      border-radius: 10px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity .12s ease, transform .12s ease;
+      pointer-events: none;
+    }
+
+    .hotspot:hover::after {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Ghost marker for placement preview */
+    .ghost-marker {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 2px dashed rgba(181, 140, 255, .9);
+      background: radial-gradient(circle at 30% 30%, rgba(181, 140, 255, .6), rgba(181, 140, 255, .2));
+      box-shadow: 0 0 0 3px rgba(181, 140, 255, .15), 0 0 18px rgba(181, 140, 255, .4);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      animation: ghostPulse 1.2s ease-in-out infinite;
+    }
+
+    .ghost-marker.placed {
+      animation: none;
+      border-style: solid;
+      opacity: 0.9;
+    }
+
+    .ghost-marker.center {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(125, 255, 178, .9);
+      background: radial-gradient(circle at 30% 30%, rgba(125, 255, 178, .7), rgba(125, 255, 178, .2));
+      box-shadow: 0 0 0 4px rgba(125, 255, 178, .15), 0 0 22px rgba(125, 255, 178, .45);
+      cursor: move;
+      pointer-events: auto;
+      animation: centerPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes centerPulse {
+
+      0%,
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      50% {
+        transform: translate(-50%, -50%) scale(1.2);
+      }
+    }
+
+    @keyframes ghostPulse {
+
+      0%,
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 0.85;
+      }
+
+      50% {
+        transform: translate(-50%, -50%) scale(1.15);
+        opacity: 1;
+      }
+    }
+
+    /* Add mode indicator */
+    .add-mode-active {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(181, 140, 255, .2);
+      border: 1px solid rgba(181, 140, 255, .6);
+      color: var(--accent2);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+      animation: fadeSlideIn .2s ease;
+    }
+
+    .add-mode-active .point-count {
+      background: rgba(181, 140, 255, .3);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-left: 6px;
+      font-weight: 700;
+    }
+
+    /* Group move controls */
+    .group-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: var(--panel2);
+      border: 1px solid rgba(125, 255, 178, .4);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: var(--shadow), 0 0 25px rgba(125, 255, 178, .15);
+      z-index: 15;
+      animation: slideUp .2s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+
+    .group-controls .info {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .group-controls .info b {
+      color: var(--ok);
+    }
+
+    .arrow-keys {
+      display: grid;
+      grid-template-columns: repeat(3, 28px);
+      grid-template-rows: repeat(2, 24px);
+      gap: 3px;
+    }
+
+    .arrow-keys button {
+      appearance: none;
+      border: 1px solid rgba(125, 255, 178, .4);
+      background: rgba(125, 255, 178, .1);
+      color: var(--ok);
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .1s ease;
+    }
+
+    .arrow-keys button:hover {
+      background: rgba(125, 255, 178, .25);
+    }
+
+    .arrow-keys button:active {
+      background: rgba(125, 255, 178, .4);
+    }
+
+    .arrow-keys .up {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .arrow-keys .left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .arrow-keys .down {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .arrow-keys .right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .add-mode-active::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent2);
+      box-shadow: 0 0 8px var(--accent2);
+      animation: blink 1s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.4;
+      }
+    }
+
+    /* Confirm popup for new hotspot */
+    .confirm-popup {
+      position: absolute;
+      background: var(--panel2);
+      border: 1px solid rgba(181, 140, 255, .5);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow), 0 0 30px rgba(181, 140, 255, .15);
+      z-index: 20;
+      min-width: 220px;
+      animation: popIn .15s ease;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .confirm-popup h4 {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      color: var(--accent2);
+      font-weight: 700;
+    }
+
+    .confirm-popup input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid rgba(26, 39, 66, .9);
+      border-radius: 10px;
+      background: rgba(7, 10, 18, .7);
+      color: var(--txt);
+      font-size: 13px;
+      font-family: var(--sans);
+      outline: none;
+      transition: border-color .15s ease;
+    }
+
+    .confirm-popup input:focus {
+      border-color: rgba(181, 140, 255, .6);
+    }
+
+    .confirm-popup input::placeholder {
+      color: var(--muted);
+      opacity: 0.6;
+    }
+
+    .confirm-popup .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .confirm-popup .btn-row button {
+      flex: 1;
+    }
+
+    button.btn.accent {
+      border-color: rgba(181, 140, 255, .6);
+      background: rgba(181, 140, 255, .15);
+    }
+
+    button.btn.accent:hover {
+      border-color: rgba(181, 140, 255, .8);
+      background: rgba(181, 140, 255, .25);
+    }
+
+    .sideBody {
+      height: calc(100% - 54px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .section {
+      padding: 14px;
+      border-bottom: 1px solid rgba(26, 39, 66, .65);
+      background: linear-gradient(180deg, rgba(13, 19, 34, .65), rgba(13, 19, 34, .35));
+    }
+
+    .bigName {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: .3px;
+      line-height: 1.2;
+    }
+
+    .meta {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .kv {
+      border: 1px solid rgba(26, 39, 66, .75);
+      border-radius: 14px;
+      padding: 10px 10px;
+      background: rgba(7, 10, 18, .45);
+    }
+
+    .kv .k {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: rgba(159, 177, 217, .85);
+    }
+
+    .kv .v {
+      margin-top: 4px;
+      color: var(--txt);
+      font-weight: 700;
+      font-size: 12px;
+      word-break: break-word;
+    }
+
+    .details {
+      padding: 14px;
+      overflow: auto;
+      flex: 1;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .log {
+      margin-top: 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: rgba(159, 177, 217, .9);
+      border: 1px solid rgba(26, 39, 66, .75);
+      background: rgba(7, 10, 18, .45);
+      border-radius: 14px;
+      padding: 10px 10px;
+      white-space: pre-wrap;
+    }
+
+    .footerRow {
+      display: flex;
+      gap: 10px;
+      padding: 12px 14px;
+      border-top: 1px solid rgba(26, 39, 66, .65);
+      background: rgba(13, 19, 34, .55);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .small code {
+      font-family: var(--mono);
+      color: var(--txt);
+    }
+
+    @media (max-width: 1100px) {
+      .wrap {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 0.9fr;
+        overflow: auto;
+      }
+
+      body {
+        overflow: auto;
+      }
+
+      .viewer {
+        height: 60vh;
+      }
+
+      .sideBody {
+        height: 40vh;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <div class="viewerCard">
+      <div class="topbar">
+        <div class="brand">
+          <div class="dot"></div>
+          <div>
+            <div class="title">F22 Panel Hotspots Demo</div>
+            <div class="subtitle">Tap a hotspot -> details panel updates</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="pill"><b id="statusText">Model:</b> <span id="modelStatus">loading...</span></div>
+          <button class="btn accent" id="btnAddMode">+ Add Panel</button>
+          <button class="btn primary" id="btnReset">Reset view</button>
+          <button class="btn warn" id="btnToggleLabels">Toggle labels</button>
+        </div>
+      </div>
+
+      <div class="viewer">
+        <model-viewer id="mv" src="./F22Raptor.glb" camera-controls touch-action="pan-y" shadow-intensity="0.6"
+          exposure="1.0" interaction-prompt="none" loading="eager" reveal="auto" ar="false" alt="3D Model">
+        </model-viewer>
+      </div>
+    </div>
+
+    <div class="sideCard">
+      <div class="topbar">
+        <div class="brand">
+          <div class="dot"
+            style="background: var(--accent2); box-shadow: 0 0 0 3px rgba(181,140,255,.15), 0 0 18px rgba(181,140,255,.35);">
+          </div>
+          <div>
+            <div class="title">Panel Info</div>
+            <div class="subtitle">Backed by a tiny JSON map (edit it freely)</div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn danger" id="btnClear">Clear</button>
+        </div>
+      </div>
+
+      <div class="sideBody">
+        <div class="section">
+          <div class="bigName" id="panelName">No panel selected</div>
+
+          <div class="meta">
+            <div class="kv">
+              <div class="k">panel_key</div>
+              <div class="v" id="panelKey">-</div>
+            </div>
+            <div class="kv">
+              <div class="k">notes</div>
+              <div class="v" id="panelNotes">Tap a hotspot on the model</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="hint">
+            <b>How to place hotspots faster:</b><br>
+            1) Orbit the camera to a good view.<br>
+            2) Use the helper button "Copy camera + target" (below) to capture view.<br>
+            3) Use <code>mv.cameraToOrbit</code> and then set hotspot <code>data-position</code> by
+            trial/adjust.<br><br>
+            If you later want true panel shapes, swap hotspots for panel meshes + raycast.
+          </div>
+
+          <div class="log" id="debugLog">Ready.</div>
+        </div>
+
+        <div class="footerRow">
+          <div class="small">
+            Model: <code>./F22Raptor.glb</code>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn" id="btnCopyCamera">Copy camera + target</button>
+            <button class="btn" id="btnCopyHotspots">Copy hotspots JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Hotspots now support groups with multiple points defining a panel region
+    // Each hotspot stores: center position, boundary points, and calculated range
+    const HOTSPOTS = [
+      { key: "LH AVI DOO", label: "LH AVI DOO", position: "0.0 0.2 0.0", normal: "0 1 0", points: [] },
+      { key: "LH LWR", label: "LH LWR", position: "0.2 0.0 0.1", normal: "0 1 0", points: [] },
+      { key: "LH UPR SWE", label: "LH UPR SWE", position: "-0.2 0.1 0.1", normal: "0 1 0", points: [] },
+      { key: "RH ACFC", label: "RH ACFC", position: "0.0 0.15 -0.2", normal: "0 1 0", points: [] },
+      { key: "RH ALPHA", label: "RH ALPHA", position: "0.1 0.25 -0.1", normal: "0 1 0", points: [] },
+      { key: "RH AVI DOO", label: "RH AVI DOO", position: "0.25 0.1 0.0", normal: "0 1 0", points: [] },
+      { key: "RH IFR DOOI", label: "RH IFR DOOI", position: "0.05 0.05 0.25", normal: "0 1 0", points: [] },
+      { key: "RH LWR BET", label: "RH LWR BET", position: "0.15 -0.05 0.1", normal: "0 1 0", points: [] },
+      { key: "RH SHOULD", label: "RH SHOULD", position: "-0.05 0.0 -0.25", normal: "0 1 0", points: [] },
+      { key: "RH UPPER B", label: "RH UPPER B", position: "-0.15 0.2 -0.1", normal: "0 1 0", points: [] }
+    ];
+
+    const PART_DATA = {
+      "LH AVI DOO": { notes: "Test panel", dash: "-", material: "-" },
+      "LH LWR": { notes: "Test panel", dash: "-", material: "-" },
+      "LH UPR SWE": { notes: "Test panel", dash: "-", material: "-" },
+      "RH ACFC": { notes: "Test panel", dash: "-", material: "-" },
+      "RH ALPHA": { notes: "Test panel", dash: "-", material: "-" },
+      "RH AVI DOO": { notes: "Test panel", dash: "-", material: "-" },
+      "RH IFR DOOI": { notes: "Test panel", dash: "-", material: "-" },
+      "RH LWR BET": { notes: "Test panel", dash: "-", material: "-" },
+      "RH SHOULD": { notes: "Test panel", dash: "-", material: "-" },
+      "RH UPPER B": { notes: "Test panel", dash: "-", material: "-" }
+    };
+
+    const mv = document.getElementById("mv");
+    const elModelStatus = document.getElementById("modelStatus");
+    const elPanelName = document.getElementById("panelName");
+    const elPanelKey = document.getElementById("panelKey");
+    const elPanelNotes = document.getElementById("panelNotes");
+    const elLog = document.getElementById("debugLog");
+    const btnAddMode = document.getElementById("btnAddMode");
+
+    // State for grouped hotspot placement
+    let addModeActive = false;
+    let addModeIndicator = null;
+    let groupPoints = [];  // Array of {x, y, z, nx, ny, nz} for current group
+    let ghostMarkers = []; // Visual markers for group points
+    let centerMarker = null;
+    let groupControls = null;
+    let confirmPopup = null;
+    const MIN_POINTS = 3;
+    const MAX_POINTS = 6;
+    const MOVE_STEP = 0.02;
+
+    function log(msg) {
+      elLog.textContent = msg;
+      console.log(msg);
+    }
+
+    function setSelected(key) {
+      const data = PART_DATA[key] || { notes: "No data found for this key", dash: "-", material: "-" };
+      elPanelName.textContent = key || "No panel selected";
+      elPanelKey.textContent = key || "-";
+      elPanelNotes.textContent = data.notes || "-";
+      log(`Selected: ${key}`);
+    }
+
+    function clearHotspots() {
+      [...mv.querySelectorAll("button.hotspot")].forEach(n => n.remove());
+    }
+
+    function buildHotspots() {
+      clearHotspots();
+      HOTSPOTS.forEach((h, idx) => {
+        // Create center marker (main clickable hotspot)
+        const btn = document.createElement("button");
+        btn.className = "hotspot center-marker";
+        btn.setAttribute("slot", `hotspot-${idx}`);
+        btn.setAttribute("data-position", h.position);
+        if (h.normal) btn.setAttribute("data-normal", h.normal);
+        btn.setAttribute("data-label", h.label || h.key);
+        btn.setAttribute("data-key", h.key);
+        btn.setAttribute("aria-label", h.label || h.key);
+        btn.addEventListener("click", (e) => {
+          if (addModeActive) {
+            e.stopPropagation();
+            return;
+          }
+          setSelected(h.key);
+        });
+        mv.appendChild(btn);
+
+        // Create boundary point markers (smaller, non-interactive)
+        if (h.points && h.points.length > 0) {
+          h.points.forEach((pt, ptIdx) => {
+            const ptMarker = document.createElement("div");
+            ptMarker.className = "hotspot";
+            ptMarker.setAttribute("slot", `hotspot-${idx}-pt-${ptIdx}`);
+            ptMarker.setAttribute("data-position", `${pt.x} ${pt.y} ${pt.z}`);
+            ptMarker.setAttribute("data-normal", `${pt.nx} ${pt.ny} ${pt.nz}`);
+            ptMarker.style.pointerEvents = "none";
+            ptMarker.style.opacity = "0.6";
+            mv.appendChild(ptMarker);
+          });
+        }
+      });
+      log(`Hotspots loaded: ${HOTSPOTS.length}`);
+    }
+
+    // ========== GROUP PLACEMENT SYSTEM ==========
+
+    function toggleAddMode() {
+      addModeActive = !addModeActive;
+      btnAddMode.textContent = addModeActive ? "✕ Cancel" : "+ Add Panel";
+      btnAddMode.classList.toggle("danger", addModeActive);
+      btnAddMode.classList.toggle("accent", !addModeActive);
+
+      if (addModeActive) {
+        groupPoints = [];
+        showAddModeIndicator();
+        log(`Add mode ON - Click ${MIN_POINTS}-${MAX_POINTS} points to define panel boundary`);
+      } else {
+        clearGroupPlacement();
+        log("Add mode OFF");
+      }
+    }
+
+    function showAddModeIndicator() {
+      if (addModeIndicator) updateIndicatorText();
+      else {
+        addModeIndicator = document.createElement("div");
+        addModeIndicator.className = "add-mode-active";
+        document.querySelector(".viewer").appendChild(addModeIndicator);
+        updateIndicatorText();
+      }
+    }
+
+    function updateIndicatorText() {
+      if (!addModeIndicator) return;
+      const remaining = Math.max(0, MIN_POINTS - groupPoints.length);
+      let msg = groupPoints.length === 0
+        ? `Click ${MIN_POINTS}-${MAX_POINTS} points to define panel`
+        : remaining > 0
+          ? `${remaining} more point${remaining > 1 ? 's' : ''} needed`
+          : `${groupPoints.length} points placed`;
+      addModeIndicator.innerHTML = `${msg}<span class="point-count">${groupPoints.length}/${MAX_POINTS}</span>`;
+    }
+
+    function hideAddModeIndicator() {
+      if (addModeIndicator) {
+        addModeIndicator.remove();
+        addModeIndicator = null;
+      }
+    }
+
+    function clearGroupPlacement() {
+      groupPoints = [];
+      ghostMarkers.forEach(m => m.remove());
+      ghostMarkers = [];
+      if (centerMarker) { centerMarker.remove(); centerMarker = null; }
+      if (groupControls) { groupControls.remove(); groupControls = null; }
+      if (confirmPopup) { confirmPopup.remove(); confirmPopup = null; }
+      hideAddModeIndicator();
+    }
+
+    function addGroupPoint(hit) {
+      if (groupPoints.length >= MAX_POINTS) {
+        log(`Max ${MAX_POINTS} points reached`);
+        return;
+      }
+
+      const pt = {
+        x: hit.position.x,
+        y: hit.position.y,
+        z: hit.position.z,
+        nx: hit.normal.x,
+        ny: hit.normal.y,
+        nz: hit.normal.z
+      };
+      groupPoints.push(pt);
+
+      // Create ghost marker for this point
+      const ghost = document.createElement("div");
+      ghost.className = "ghost-marker placed";
+      ghost.setAttribute("slot", `ghost-pt-${ghostMarkers.length}`);
+      ghost.setAttribute("data-position", `${pt.x.toFixed(3)} ${pt.y.toFixed(3)} ${pt.z.toFixed(3)}`);
+      ghost.setAttribute("data-normal", `${pt.nx.toFixed(2)} ${pt.ny.toFixed(2)} ${pt.nz.toFixed(2)}`);
+      mv.appendChild(ghost);
+      ghostMarkers.push(ghost);
+
+      updateIndicatorText();
+      log(`Point ${groupPoints.length} placed`);
+
+      // Update center marker
+      updateCenterMarker();
+
+      // Show controls when we have enough points
+      if (groupPoints.length >= MIN_POINTS) {
+        showGroupControls();
+      }
+    }
+
+    function calculateCentroid() {
+      if (groupPoints.length === 0) return null;
+      const sum = groupPoints.reduce((acc, pt) => ({
+        x: acc.x + pt.x,
+        y: acc.y + pt.y,
+        z: acc.z + pt.z,
+        nx: acc.nx + pt.nx,
+        ny: acc.ny + pt.ny,
+        nz: acc.nz + pt.nz
+      }), { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 });
+
+      const n = groupPoints.length;
+      return {
+        x: sum.x / n,
+        y: sum.y / n,
+        z: sum.z / n,
+        nx: sum.nx / n,
+        ny: sum.ny / n,
+        nz: sum.nz / n
+      };
+    }
+
+    function calculateBoundingRange() {
+      if (groupPoints.length < 2) return null;
+      const xs = groupPoints.map(p => p.x);
+      const ys = groupPoints.map(p => p.y);
+      const zs = groupPoints.map(p => p.z);
+      return {
+        min: { x: Math.min(...xs), y: Math.min(...ys), z: Math.min(...zs) },
+        max: { x: Math.max(...xs), y: Math.max(...ys), z: Math.max(...zs) },
+        size: {
+          x: Math.max(...xs) - Math.min(...xs),
+          y: Math.max(...ys) - Math.min(...ys),
+          z: Math.max(...zs) - Math.min(...zs)
+        }
+      };
+    }
+
+    function updateCenterMarker() {
+      const centroid = calculateCentroid();
+      if (!centroid) return;
+
+      if (!centerMarker) {
+        centerMarker = document.createElement("div");
+        centerMarker.className = "ghost-marker center";
+        centerMarker.setAttribute("slot", "ghost-center");
+        mv.appendChild(centerMarker);
+      }
+
+      centerMarker.setAttribute("data-position",
+        `${centroid.x.toFixed(3)} ${centroid.y.toFixed(3)} ${centroid.z.toFixed(3)}`);
+      centerMarker.setAttribute("data-normal",
+        `${centroid.nx.toFixed(2)} ${centroid.ny.toFixed(2)} ${centroid.nz.toFixed(2)}`);
+    }
+
+    function moveGroup(dx, dy, dz) {
+      groupPoints.forEach(pt => {
+        pt.x += dx;
+        pt.y += dy;
+        pt.z += dz;
+      });
+
+      // Update ghost markers
+      ghostMarkers.forEach((ghost, i) => {
+        const pt = groupPoints[i];
+        ghost.setAttribute("data-position", `${pt.x.toFixed(3)} ${pt.y.toFixed(3)} ${pt.z.toFixed(3)}`);
+      });
+
+      updateCenterMarker();
+      const c = calculateCentroid();
+      log(`Group moved to (${c.x.toFixed(3)}, ${c.y.toFixed(3)}, ${c.z.toFixed(3)})`);
+    }
+
+    function showGroupControls() {
+      if (groupControls) return;
+
+      groupControls = document.createElement("div");
+      groupControls.className = "group-controls";
+      groupControls.innerHTML = `
+        <div class="info">
+          <b>${groupPoints.length}</b> points | Use arrows or keys to move group
+        </div>
+        <div class="arrow-keys">
+          <button class="up" title="Move Up (W)">↑</button>
+          <button class="left" title="Move Left (A)">←</button>
+          <button class="down" title="Move Down (S)">↓</button>
+          <button class="right" title="Move Right (D)">→</button>
+        </div>
+        <button class="btn" id="btnUndoPoint">Undo</button>
+        <button class="btn accent" id="btnConfirmGroup">Confirm</button>
+      `;
+
+      document.querySelector(".viewer").appendChild(groupControls);
+
+      // Arrow button handlers
+      groupControls.querySelector(".up").addEventListener("click", () => moveGroup(0, MOVE_STEP, 0));
+      groupControls.querySelector(".down").addEventListener("click", () => moveGroup(0, -MOVE_STEP, 0));
+      groupControls.querySelector(".left").addEventListener("click", () => moveGroup(-MOVE_STEP, 0, 0));
+      groupControls.querySelector(".right").addEventListener("click", () => moveGroup(MOVE_STEP, 0, 0));
+
+      groupControls.querySelector("#btnUndoPoint").addEventListener("click", undoLastPoint);
+      groupControls.querySelector("#btnConfirmGroup").addEventListener("click", showConfirmPopup);
+    }
+
+    function hideGroupControls() {
+      if (groupControls) {
+        groupControls.remove();
+        groupControls = null;
+      }
+    }
+
+    function undoLastPoint() {
+      if (groupPoints.length === 0) return;
+
+      groupPoints.pop();
+      const lastGhost = ghostMarkers.pop();
+      if (lastGhost) lastGhost.remove();
+
+      updateIndicatorText();
+      updateCenterMarker();
+
+      if (groupPoints.length < MIN_POINTS) {
+        hideGroupControls();
+      } else {
+        // Update info text
+        const info = groupControls?.querySelector(".info");
+        if (info) info.innerHTML = `<b>${groupPoints.length}</b> points | Use arrows or keys to move group`;
+      }
+
+      log(`Point removed. ${groupPoints.length} points remaining.`);
+    }
+
+    function showConfirmPopup() {
+      if (confirmPopup) confirmPopup.remove();
+
+      const centroid = calculateCentroid();
+      const range = calculateBoundingRange();
+
+      confirmPopup = document.createElement("div");
+      confirmPopup.className = "confirm-popup";
+      confirmPopup.style.left = "50%";
+      confirmPopup.style.top = "50%";
+      confirmPopup.style.transform = "translate(-50%, -50%)";
+      confirmPopup.innerHTML = `
+        <h4>New Panel Hotspot</h4>
+        <input type="text" id="newHotspotName" placeholder="Enter panel name..." autofocus />
+        <div style="font-size:11px; color:var(--muted); margin-top:8px;">
+          Center: (${centroid.x.toFixed(3)}, ${centroid.y.toFixed(3)}, ${centroid.z.toFixed(3)})<br>
+          Range: ${range.size.x.toFixed(3)} × ${range.size.y.toFixed(3)} × ${range.size.z.toFixed(3)}
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btnCancelGroup">Cancel</button>
+          <button class="btn accent" id="btnSaveGroup">Save Panel</button>
+        </div>
+      `;
+
+      document.querySelector(".viewer").appendChild(confirmPopup);
+
+      const inputEl = confirmPopup.querySelector("#newHotspotName");
+      inputEl.focus();
+
+      inputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") saveGroup();
+        if (e.key === "Escape") { confirmPopup.remove(); confirmPopup = null; }
+      });
+
+      confirmPopup.querySelector("#btnCancelGroup").addEventListener("click", () => {
+        confirmPopup.remove();
+        confirmPopup = null;
+      });
+      confirmPopup.querySelector("#btnSaveGroup").addEventListener("click", saveGroup);
+    }
+
+    function saveGroup() {
+      const inputEl = document.getElementById("newHotspotName");
+      const name = inputEl?.value.trim();
+
+      if (!name) {
+        inputEl?.focus();
+        return;
+      }
+
+      const centroid = calculateCentroid();
+      const range = calculateBoundingRange();
+
+      // Create new hotspot with group data
+      const newHotspot = {
+        key: name,
+        label: name,
+        position: `${centroid.x.toFixed(4)} ${centroid.y.toFixed(4)} ${centroid.z.toFixed(4)}`,
+        normal: `${centroid.nx.toFixed(2)} ${centroid.ny.toFixed(2)} ${centroid.nz.toFixed(2)}`,
+        points: groupPoints.map(pt => ({
+          x: parseFloat(pt.x.toFixed(4)),
+          y: parseFloat(pt.y.toFixed(4)),
+          z: parseFloat(pt.z.toFixed(4)),
+          nx: parseFloat(pt.nx.toFixed(2)),
+          ny: parseFloat(pt.ny.toFixed(2)),
+          nz: parseFloat(pt.nz.toFixed(2))
+        })),
+        range: range
+      };
+
+      HOTSPOTS.push(newHotspot);
+      PART_DATA[name] = {
+        notes: `Panel with ${groupPoints.length} boundary points`,
+        dash: "-",
+        material: "-"
+      };
+
+      buildHotspots();
+      setSelected(name);
+
+      log(`Added panel "${name}" with ${groupPoints.length} points`);
+
+      clearGroupPlacement();
+      addModeActive = false;
+      btnAddMode.textContent = "+ Add Panel";
+      btnAddMode.classList.remove("danger");
+      btnAddMode.classList.add("accent");
+    }
+
+    // Handle clicks on the model for add mode
+    mv.addEventListener("click", (e) => {
+      if (!addModeActive) return;
+      if (confirmPopup) return; // Don't add points while popup is open
+
+      // Don't place if clicking on existing hotspot or controls
+      if (e.target.classList.contains("hotspot") ||
+        e.target.closest(".group-controls") ||
+        e.target.closest(".confirm-popup")) return;
+
+      const rect = mv.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      console.log(`Click at screen coords: ${x}, ${y}`);
+      console.log(`Model viewer rect:`, rect);
+
+      // Add visual debug marker
+      const debugMarker = document.createElement("div");
+      debugMarker.style.position = "absolute";
+      debugMarker.style.left = (e.clientX - 5) + "px";
+      debugMarker.style.top = (e.clientY - 5) + "px";
+      debugMarker.style.width = "10px";
+      debugMarker.style.height = "10px";
+      debugMarker.style.background = "red";
+      debugMarker.style.borderRadius = "50%";
+      debugMarker.style.pointerEvents = "none";
+      debugMarker.style.zIndex = "9999";
+      document.body.appendChild(debugMarker);
+      setTimeout(() => debugMarker.remove(), 2000);
+
+      const hit = mv.positionAndNormalFromPoint(x, y);
+
+      if (!hit) {
+        // Try normalized device coordinates (-1 to 1)
+        const ndcX = (x / rect.width) * 2 - 1;
+        const ndcY = -(y / rect.height) * 2 + 1;
+        console.log(`Trying NDC coords: ${ndcX}, ${ndcY}`);
+        const ndcHit = mv.positionAndNormalFromPoint(ndcX, ndcY);
+        if (ndcHit) {
+          console.log("NDC hit worked!");
+          hit = ndcHit;
+        }
+      }
+
+      if (!hit && mv.surfaceFromPoint) {
+        console.log("Trying surfaceFromPoint fallback...");
+        const surfaceHit = mv.surfaceFromPoint(x, y);
+        if (surfaceHit) {
+          console.log("Surface hit:", surfaceHit);
+          hit = {
+            position: surfaceHit.position,
+            normal: surfaceHit.normal
+          };
+        }
+      }
+
+      console.log(`Hit result:`, hit);
+
+      if (hit) {
+        console.log(`Hit position: ${hit.position.x}, ${hit.position.y}, ${hit.position.z}`);
+        console.log(`Hit normal: ${hit.normal.x}, ${hit.normal.y}, ${hit.normal.z}`);
+        addGroupPoint(hit);
+      } else {
+        log("Click missed the model - try again");
+        console.log("No hit detected with any method");
+      }
+    });
+
+    // Keyboard controls for moving group
+    document.addEventListener("keydown", (e) => {
+      if (!addModeActive) return;
+
+      if (e.key === "Escape") {
+        if (confirmPopup) {
+          confirmPopup.remove();
+          confirmPopup = null;
+        } else {
+          toggleAddMode();
+        }
+        return;
+      }
+
+      // WASD + QE for 3D movement when group is ready
+      if (groupPoints.length >= MIN_POINTS && !confirmPopup) {
+        switch (e.key.toLowerCase()) {
+          case 'w': moveGroup(0, MOVE_STEP, 0); break;
+          case 's': moveGroup(0, -MOVE_STEP, 0); break;
+          case 'a': moveGroup(-MOVE_STEP, 0, 0); break;
+          case 'd': moveGroup(MOVE_STEP, 0, 0); break;
+          case 'q': moveGroup(0, 0, -MOVE_STEP); break;  // Forward/back
+          case 'e': moveGroup(0, 0, MOVE_STEP); break;
+          case 'z': undoLastPoint(); break;
+        }
+      }
+    });
+
+    btnAddMode.addEventListener("click", toggleAddMode);
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      mv.cameraTarget = "0m 0m 0m";
+      mv.cameraOrbit = "45deg 75deg 2.5m";
+      log("Camera reset.");
+    });
+
+    document.getElementById("btnToggleLabels").addEventListener("click", () => {
+      const hs = [...mv.querySelectorAll(".hotspot")];
+      const currently = hs[0]?.getAttribute("data-showlabel") === "1";
+      hs.forEach(b => b.setAttribute("data-showlabel", currently ? "0" : "1"));
+      log("Labels toggled (hover tooltips remain).");
+    });
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      elPanelName.textContent = "No panel selected";
+      elPanelKey.textContent = "-";
+      elPanelNotes.textContent = "Tap a hotspot on the model";
+      log("Cleared selection.");
+    });
+
+    document.getElementById("btnCopyCamera").addEventListener("click", async () => {
+      const txt = JSON.stringify({
+        cameraOrbit: mv.cameraOrbit,
+        cameraTarget: mv.cameraTarget
+      }, null, 2);
+      await navigator.clipboard.writeText(txt);
+      log("Copied cameraOrbit + cameraTarget to clipboard.");
+    });
+
+    document.getElementById("btnCopyHotspots").addEventListener("click", async () => {
+      const txt = JSON.stringify(HOTSPOTS, null, 2);
+      await navigator.clipboard.writeText(txt);
+      log("Copied HOTSPOTS JSON to clipboard.");
+    });
+
+    mv.addEventListener("load", () => {
+      elModelStatus.textContent = "ready";
+      buildHotspots();
+      mv.cameraTarget = "0m 0m 0m";
+      mv.cameraOrbit = "30deg 70deg 2.8m";
+      log("Model loaded. Tap a hotspot or click '+ Add Panel'.");
+
+      // Test positionAndNormalFromPoint method
+      console.log("Testing positionAndNormalFromPoint method...");
+      console.log("Method exists:", typeof mv.positionAndNormalFromPoint);
+      const testHit = mv.positionAndNormalFromPoint(100, 100);
+      console.log("Test hit result:", testHit);
+    });
+
+    mv.addEventListener("error", (e) => {
+      elModelStatus.textContent = "error";
+      log("Model error. Check that ./F22Raptor.glb exists and you are serving via http (not file://).");
+      console.error(e);
+    });
+  </script>
+</body>
+
+</html>
